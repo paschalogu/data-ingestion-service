@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:15
+    container_name: ingestion_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-ingestion_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ingestion_pass}
+      POSTGRES_DB: ${DB_NAME:-ingestion_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ingestion_user -d ingestion_db"]
+      interval: 5s
+      retries: 5
+      timeout: 3s
+
+  app:
+    build: .
+    container_name: ingestion_app
+    environment:
+      DB_HOST: db
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-ingestion_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ingestion_pass}
+      DB_NAME: ${DB_NAME:-ingestion_db}
+      API_URL: ${API_URL:-https://jsonplaceholder.typicode.com/users}
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # restart: always
+
+volumes:
+  pgdata:
